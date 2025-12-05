@@ -31,7 +31,6 @@ export def count_zero_clicks [] {
 		let clicks = ($rawdial / 100 | into int | math abs) + match $rawdial {
 			0 => 1,
 			$rd if $rd < 0 and $acc.dial > 0 => 1,
-			$rd if $rd > 0 and $acc.dial < 0 => 1,
 			_ => 0,
 		}
 
