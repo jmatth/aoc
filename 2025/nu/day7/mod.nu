@@ -40,6 +40,51 @@ def 'main p2' [input: string] {
   $result.c
 }
 
+def space-to-count []: any -> int {
+  match ($in | describe) {
+    'int' => $in,
+    _ => 0,
+  }
+}
+
+def 'main p2-alt' [input: string] {
+  open $input | lines | each { split chars } | reduce {|it, acc|
+    # Update the starting particle denoted by an "S" to a count of 1.
+    let uacc = $acc | each {|c| if $c == 'S' { 1 } else { $c }}
+    
+    # Move all particle counts that won't hit a splitter down to the next row.
+    mut res = $it | enumerate | each {|c|
+      let prev = $uacc | get $c.index
+      if $c.item != '^' and ($prev | describe) == 'int' {
+        $prev
+      } else {
+        $c.item
+      }
+    }
+
+    # Split all particles that will hit a splitter, adding their counts to any
+    # number already propagated from the previous row or an adjacent splitter.
+    for c in ($uacc | enumerate) {
+      let v = $c.item
+      if ($v | describe) != 'int' {
+        continue
+      }
+      if ($res | get $c.index) == '^' {
+        let i = $c.index - 1
+        let k = $c.index + 1
+        let itotal = $v + ($res | get $i | space-to-count)
+        $res = $res | update $i $itotal
+        let ktotal = $v + ($res | get $k | space-to-count)
+        $res = $res | update $k $ktotal
+      }
+    }
+
+    # Print the row so we get a nice visualization and then return.
+    print ($res | str join ' ')
+    $res
+  } | where (($it | describe) == 'int') | math sum
+}
+
 def qstep [memo: record, depth: int, particle: int, remaining: list<list<string>>] {
   let k = $'($depth)-($particle)'
   if ($k in $memo) {
