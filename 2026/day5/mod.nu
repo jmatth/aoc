@@ -40,40 +40,17 @@ export def walk2 [depth: int, num: int, ops: list<closure>, memo: memo] {
   if $num > 9999 or ($memo | get -o $'($num)' | default false) {
     return $memo
   }
-  print $'($depth): ($num)'
   $ops | reduce --fold ($memo | upsert $'($num)' true) {|op, memo|
     walk2 ($depth + 1) (do $op $num) $ops $memo
   }
 }
 
-export def main [] {
-  $env.config.recursion_limit = 999
-  let result = (walk2 0 0 (getops) {}) | columns | into int | sort
-  let test_expected = [
-    0
-    1
-    2
-    4
-    5
-    8
-    9
-    11
-    13
-    36
-    40
-    49
-    81
-    89
-    99
-    119
-    121
-    143
-    729
-    819
-    891
-    999
-  ]
-  print (($result | length) == ($test_expected |length))
-  print ($result == $test_expected)
+export def main [--pt2] {
+  $env.config.recursion_limit = 9999
+  let result = if $pt2 {
+    walk2 0 0 (getops) {} | columns | into int | sort
+  } else {
+    walk 0 0 (getops) {} | columns | into int | sort
+  }
   print ($result | math sum)
 }
